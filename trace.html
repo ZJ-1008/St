@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>产品追溯信息</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; padding: 16px; background: #f5f5f5; }
+    .card { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 16px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    h1 { font-size: 22px; margin-bottom: 12px; color: #0b8457; }
+    .field { margin: 6px 0; }
+    .label { font-weight: 600; color: #555; }
+    .value { color: #222; }
+    .trace-id { font-weight: 700; word-break: break-all; }
+    .error { color: #c0392b; font-weight: 600; }
+    .footer { margin-top: 18px; font-size: 12px; color: #777; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>产品追溯信息</h1>
+    <div id="product-info">
+      正在加载数据...
+    </div>
+    <div class="footer">
+      本页面由静态网页 + JSON 实现，无需登录，扫码即查
+    </div>
+  </div>
+
+  <script>
+    // 1. 从 URL 读取 trace_id，例如 ?trace_id=P202511270001
+    const params = new URLSearchParams(window.location.search);
+    const traceId = params.get("trace_id");
+
+    const container = document.getElementById("product-info");
+
+    if (!traceId) {
+      container.innerHTML = '<p class="error">链接中缺少 trace_id 参数，无法查询产品。</p>';
+    } else {
+      // 2. 从 GitHub Pages 上的 JSON 获取数据（上线后这个 URL 要改成线上地址）
+      // 先写成本地相对路径，发布到 GitHub 后再改成完整 https 地址
+      fetch('products.json')
+        .then(res => {
+          if (!res.ok) throw new Error("网络错误");
+          return res.json();
+        })
+        .then(data => {
+          const product = data.find(p => p.trace_id === traceId);
+
+          if (!product) {
+            container.innerHTML = `<p class="error">未找到该追溯码对应的产品信息：${traceId}</p>`;
+            return;
+          }
+
+          container.innerHTML = `
+            <div class="field">
+              <span class="label">追溯码：</span>
+              <span class="value trace-id">${product.trace_id}</span>
+            </div>
+            <div class="field">
+              <span class="label">产品名称：</span>
+              <span class="value">${product.product_name || ""}</span>
+            </div>
+            <div class="field">
+              <span class="label">型号：</span>
+              <span class="value">${product.model || ""}</span>
+            </div>
+            <div class="field">
+              <span class="label">材料：</span>
+              <span class="value">${product.material || ""}</span>
+            </div>
+            <div class="field">
+              <span class="label">材料产地：</span>
+              <span class="value">${product.material_origin || ""}</span>
+            </div>
+            <div class="field">
+              <span class="label">执行标准：</span>
+              <span class="value">${product.standard_code || ""}</span>
+            </div>
+            <div class="field">
+              <span class="label">功能描述：</span>
+              <span class="value">${product.function_desc || ""}</span>
+            </div>
+            <div class="field">
+              <span class="label">质保期：</span>
+              <span class="value">${product.warranty_months ?? ""} 个月</span>
+            </div>
+          `;
+        })
+        .catch(err => {
+          console.error(err);
+          container.innerHTML = '<p class="error">数据加载失败，请稍后重试。</p>';
+        });
+    }
+  </script>
+</body>
+</html>
