@@ -39,7 +39,7 @@
     } else {
       // 2. 从 GitHub Pages 上的 JSON 获取数据（上线后这个 URL 要改成线上地址）
       // 先写成本地相对路径，发布到 GitHub 后再改成完整 https 地址
-      fetch('products.json')
+      fetch('https://zj-1008.github.io/St/products.json')
         .then(res => {
           if (!res.ok) throw new Error("网络错误");
           return res.json();
